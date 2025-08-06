@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'expo-router';
 import {
   View,
   Text,
@@ -17,11 +18,11 @@ import { Trip, StopStatus } from '@/types';
 import * as Location from 'expo-location';
 import type { LocationObjectCoords } from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { 
-  Trip as APITrip, 
-  updateTripGPSData, 
-  getTripsByDriver, 
-  updateTrip 
+import {
+  Trip as APITrip,
+  updateTripGPSData,
+  getTripsByDriver,
+  updateTrip,
 } from '@/services/api';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -45,11 +46,11 @@ interface GPSPoint {
 
 interface DetectedStop {
   id: string;
-    latitude: number;
-    longitude: number;
-    placeName: string;
-    startTime: number;
-    endTime: number;
+  latitude: number;
+  longitude: number;
+  placeName: string;
+  startTime: number;
+  endTime: number;
   duration: number; // minutes
   address?: string;
 }
@@ -164,6 +165,7 @@ function calculateSpeed(point1: GPSPoint, point2: GPSPoint): number {
 export default function ConductorTrackingScreen() {
   // -------- State --------
   const { user } = useAuth();
+  const router = useRouter();
   const [selectedTrip, setSelectedTrip] = useState<APITrip | null>(null);
   const [allConductorTrips, setAllConductorTrips] = useState<APITrip[]>([]);
   const [tracking, setTracking] = useState(false);
@@ -394,7 +396,7 @@ export default function ConductorTrackingScreen() {
       if (distance < 50) {
         if (!currentStop) {
           currentStop = {
-      id: Date.now().toString(),
+            id: Date.now().toString(),
             latitude: currentPoint.latitude,
             longitude: currentPoint.longitude,
             placeName: `Stop ${stops.length + 1}`,
@@ -728,8 +730,8 @@ export default function ConductorTrackingScreen() {
   const startTrip = async () => {
     if (!selectedTrip) {
       Alert.alert('Error', 'No trip selected. Please select a trip first.');
-        return;
-      }
+      return;
+    }
 
     const granted = await requestLocationPermissions();
     if (!granted) return;
@@ -774,7 +776,7 @@ export default function ConductorTrackingScreen() {
       console.log('   Trip ID:', selectedTrip.trip_id);
 
       const statusUpdateResult = await updateTrip(selectedTrip.trip_id, {
-        trip_status: 'completed'
+        trip_status: 'completed',
       });
       console.log('✅ Trip status update API response:', statusUpdateResult);
 
@@ -987,9 +989,9 @@ export default function ConductorTrackingScreen() {
   const { t, language } = useLanguage();
 
   if (loading) {
-  return (
-    <View style={styles.container}>
-      <ErrorBanner />
+    return (
+      <View style={styles.container}>
+        <ErrorBanner />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#DC2626" />
           <Text style={styles.loadingText}>Loading trip information...</Text>
@@ -1006,7 +1008,9 @@ export default function ConductorTrackingScreen() {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Trip Tracking</Text>
         <Text style={styles.headerSubtitle}>
-          {selectedTrip ? t('trip_number').replace('{id}', String(selectedTrip.trip_id)) : t('no_active_trip')}
+          {selectedTrip
+            ? t('trip_number').replace('{id}', String(selectedTrip.trip_id))
+            : t('no_active_trip')}
         </Text>
         <View
           style={[
@@ -1029,8 +1033,12 @@ export default function ConductorTrackingScreen() {
           <Text style={styles.sectionTitle}>📋 My In-Progress Trips</Text>
           {allConductorTrips.length === 0 ? (
             <View style={styles.noTripsContainer}>
-              <Text style={styles.noTripsText}>{t('no_in_progress_trips')}</Text>
-              <Text style={styles.noTripsSubtext}>{t('no_in_progress_trips_subtext')}</Text>
+              <Text style={styles.noTripsText}>
+                {t('no_in_progress_trips')}
+              </Text>
+              <Text style={styles.noTripsSubtext}>
+                {t('no_in_progress_trips_subtext')}
+              </Text>
             </View>
           ) : (
             allConductorTrips.map((trip) => (
@@ -1044,29 +1052,32 @@ export default function ConductorTrackingScreen() {
                 <View style={styles.tripCardHeader}>
                   <View style={styles.tripCardInfo}>
                     <Text style={styles.tripCardRoute}>
-                      {t('city_' + trip.start_location)} → {t('city_' + trip.end_location)}
+                      {t('city_' + trip.start_location)} →{' '}
+                      {t('city_' + trip.end_location)}
                     </Text>
                     <Text style={styles.tripCardVehicle}>
                       {t('vehicle')}: {trip.vehicle_number || t('na')}
                     </Text>
                     <Text style={styles.tripCardTime}>
-                      {new Date(trip.start_time).toLocaleString(language === 'ta' ? 'ta-IN' : 'en-IN')}
+                      {new Date(trip.start_time).toLocaleString(
+                        language === 'ta' ? 'ta-IN' : 'en-IN'
+                      )}
                     </Text>
                   </View>
                   <View
-                  style={[
+                    style={[
                       styles.tripStatusBadge,
                       { backgroundColor: getTripStatusColor(trip.trip_status) },
-                  ]}
-                >
+                    ]}
+                  >
                     <Text style={styles.tripStatusText}>
                       {t('trip_status_' + trip.trip_status)}
-                </Text>
+                    </Text>
                   </View>
                 </View>
 
                 {trip.trip_status === 'in_progress' && !tripStarted && (
-              <TouchableOpacity
+                  <TouchableOpacity
                     style={styles.startGPSTrackingButton}
                     onPress={() => handleStartGPSTracking(trip)}
                   >
@@ -1088,6 +1099,29 @@ export default function ConductorTrackingScreen() {
           )}
         </View>
 
+        {selectedTrip && (
+          <TouchableOpacity
+            style={{
+              backgroundColor: '#059669',
+              padding: 12,
+              borderRadius: 8,
+              marginHorizontal: 16,
+              marginBottom: 8,
+              alignItems: 'center',
+            }}
+            onPress={() =>
+              router.push({
+                pathname: '/driver/obd',
+                params: { selectedTrip: JSON.stringify(selectedTrip) },
+              })
+            }
+          >
+            <Text style={{ color: '#fff', fontWeight: 'bold' }}>
+              Go to OBD Live Data
+            </Text>
+          </TouchableOpacity>
+        )}
+
         {/* Trip Details Section */}
         {selectedTrip ? (
           <View style={styles.tripDetailsContainer}>
@@ -1096,7 +1130,8 @@ export default function ConductorTrackingScreen() {
               <View style={styles.tripRoute}>
                 <Text style={styles.tripRouteLabel}>Route:</Text>
                 <Text style={styles.tripRouteValue}>
-                  {t('city_' + selectedTrip.start_location)} → {t('city_' + selectedTrip.end_location)}
+                  {t('city_' + selectedTrip.start_location)} →{' '}
+                  {t('city_' + selectedTrip.end_location)}
                 </Text>
               </View>
 
@@ -1110,8 +1145,8 @@ export default function ConductorTrackingScreen() {
 
                 <View style={styles.tripDetailItem}>
                   <Text style={styles.tripDetailLabel}>Status:</Text>
-                <Text
-                  style={[
+                  <Text
+                    style={[
                       styles.tripDetailValue,
                       {
                         color:
@@ -1122,7 +1157,7 @@ export default function ConductorTrackingScreen() {
                     ]}
                   >
                     {t('trip_status_' + selectedTrip.trip_status)}
-                </Text>
+                  </Text>
                 </View>
               </View>
 
@@ -1130,9 +1165,11 @@ export default function ConductorTrackingScreen() {
                 <View style={styles.tripDetailItem}>
                   <Text style={styles.tripDetailLabel}>Start Time:</Text>
                   <Text style={styles.tripDetailValue}>
-                    {new Date(selectedTrip.start_time).toLocaleString(language === 'ta' ? 'ta-IN' : 'en-IN')}
-                </Text>
-            </View>
+                    {new Date(selectedTrip.start_time).toLocaleString(
+                      language === 'ta' ? 'ta-IN' : 'en-IN'
+                    )}
+                  </Text>
+                </View>
 
                 {selectedTrip.driver_first_name && (
                   <View style={styles.tripDetailItem}>
@@ -1141,8 +1178,8 @@ export default function ConductorTrackingScreen() {
                       {selectedTrip.driver_first_name}{' '}
                       {selectedTrip.driver_last_name}
                     </Text>
-          </View>
-        )}
+                  </View>
+                )}
               </View>
 
               {selectedTrip.distance_travelled && (
@@ -1151,7 +1188,7 @@ export default function ConductorTrackingScreen() {
                     <Text style={styles.tripDetailLabel}>Distance:</Text>
                     <Text style={styles.tripDetailValue}>
                       {selectedTrip.distance_travelled} km
-              </Text>
+                    </Text>
                   </View>
                 </View>
               )}
@@ -1160,12 +1197,16 @@ export default function ConductorTrackingScreen() {
         ) : (
           <View style={styles.noTripContainer}>
             <Text style={styles.noTripTitle}>{t('no_active_trip')}</Text>
-            <Text style={styles.noTripSubtext}>{t('no_active_trip_subtext')}</Text>
+            <Text style={styles.noTripSubtext}>
+              {t('no_active_trip_subtext')}
+            </Text>
             <TouchableOpacity
               style={styles.refreshTripButton}
               onPress={loadConductorTrips}
             >
-              <Text style={styles.refreshTripButtonText}>{t('refresh_trips')}</Text>
+              <Text style={styles.refreshTripButtonText}>
+                {t('refresh_trips')}
+              </Text>
             </TouchableOpacity>
           </View>
         )}
@@ -1185,7 +1226,7 @@ export default function ConductorTrackingScreen() {
                 <Text style={styles.locationValue}>
                   {location.latitude.toFixed(6)},{' '}
                   {location.longitude.toFixed(6)}
-              </Text>
+                </Text>
               </View>
 
               <TouchableOpacity
@@ -1213,36 +1254,36 @@ export default function ConductorTrackingScreen() {
         {selectedTrip && (
           <View style={styles.statusContainer}>
             <Text style={styles.sectionTitle}>Trip Status</Text>
-                <View style={styles.statusGrid}>
-                  <View style={styles.statusItem}>
+            <View style={styles.statusGrid}>
+              <View style={styles.statusItem}>
                 <Text style={styles.statusLabel}>Status</Text>
-                    <Text style={styles.statusValue}>
+                <Text style={styles.statusValue}>
                   {tripStarted ? t('active_status') : t('inactive_status')}
-                    </Text>
-                  </View>
-                  <View style={styles.statusItem}>
+                </Text>
+              </View>
+              <View style={styles.statusItem}>
                 <Text style={styles.statusLabel}>GPS Points</Text>
                 <Text style={styles.statusValue}>{gpsPoints.length}</Text>
-                  </View>
-                  <View style={styles.statusItem}>
+              </View>
+              <View style={styles.statusItem}>
                 <Text style={styles.statusLabel}>Interval Count</Text>
                 <Text style={styles.statusValue}>{gpsIntervalCount}</Text>
-                  </View>
-                  <View style={styles.statusItem}>
+              </View>
+              <View style={styles.statusItem}>
                 <Text style={styles.statusLabel}>Detected Stops</Text>
                 <Text style={styles.statusValue}>{detectedStops.length}</Text>
-                </View>
-                <View style={styles.statusItem}>
-                  <Text style={styles.statusLabel}>Duration</Text>
-                  <Text style={styles.statusValue}>
+              </View>
+              <View style={styles.statusItem}>
+                <Text style={styles.statusLabel}>Duration</Text>
+                <Text style={styles.statusValue}>
                   {tripStarted && gpsPoints.length > 0
-                      ? `${Math.round(
+                    ? `${Math.round(
                         (Date.now() - gpsPoints[0].timestamp) / (1000 * 60)
-                        )} min`
-                      : '0 min'}
-                  </Text>
-                </View>
-                </View>
+                      )} min`
+                    : '0 min'}
+                </Text>
+              </View>
+            </View>
           </View>
         )}
 
@@ -1256,66 +1297,66 @@ export default function ConductorTrackingScreen() {
                 <Text style={styles.analyticsValue}>
                   {(tripAnalytics.totalDistance / 1000).toFixed(2)} km
                 </Text>
-            </View>
+              </View>
               <View style={styles.analyticsItem}>
                 <Text style={styles.analyticsLabel}>Average Speed</Text>
                 <Text style={styles.analyticsValue}>
                   {tripAnalytics.averageSpeed.toFixed(1)} km/h
-                  </Text>
-                </View>
+                </Text>
+              </View>
               <View style={styles.analyticsItem}>
                 <Text style={styles.analyticsLabel}>Max Speed</Text>
                 <Text style={styles.analyticsValue}>
                   {tripAnalytics.maxSpeed.toFixed(1)} km/h
-                  </Text>
-                </View>
+                </Text>
+              </View>
               <View style={styles.analyticsItem}>
                 <Text style={styles.analyticsLabel}>Total Stops</Text>
                 <Text style={styles.analyticsValue}>
                   {tripAnalytics.totalStops}
-                  </Text>
-                </View>
+                </Text>
+              </View>
               <View style={styles.analyticsItem}>
                 <Text style={styles.analyticsLabel}>Stop Time</Text>
                 <Text style={styles.analyticsValue}>
                   {tripAnalytics.totalStopTime.toFixed(1)} min
-                  </Text>
-                </View>
+                </Text>
+              </View>
               <View style={styles.analyticsItem}>
                 <Text style={styles.analyticsLabel}>Efficiency</Text>
                 <Text style={styles.analyticsValue}>
                   {tripAnalytics.routeEfficiency.toFixed(1)}%
-                        </Text>
-                      </View>
-                    </View>
+                </Text>
+              </View>
+            </View>
 
-                    {/* Alerts */}
+            {/* Alerts */}
             {tripAnalytics.alerts.length > 0 && (
-                      <View style={styles.alertsContainer}>
-                        <Text style={styles.alertsTitle}>⚠️ Trip Alerts</Text>
+              <View style={styles.alertsContainer}>
+                <Text style={styles.alertsTitle}>⚠️ Trip Alerts</Text>
                 {tripAnalytics.alerts.map((alert, index) => (
-                          <Text key={index} style={styles.alertText}>
-                            • {alert}
-                          </Text>
-                        ))}
-                      </View>
-                    )}
-
-                    {/* Recommendations */}
-            {tripAnalytics.recommendations.length > 0 && (
-                      <View style={styles.recommendationsContainer}>
-                        <Text style={styles.recommendationsTitle}>
-                          💡 Recommendations
-                        </Text>
-                {tripAnalytics.recommendations.map((rec, index) => (
-                          <Text key={index} style={styles.recommendationText}>
-                            • {rec}
-                          </Text>
-                        ))}
-                  </View>
-                )}
+                  <Text key={index} style={styles.alertText}>
+                    • {alert}
+                  </Text>
+                ))}
               </View>
             )}
+
+            {/* Recommendations */}
+            {tripAnalytics.recommendations.length > 0 && (
+              <View style={styles.recommendationsContainer}>
+                <Text style={styles.recommendationsTitle}>
+                  💡 Recommendations
+                </Text>
+                {tripAnalytics.recommendations.map((rec, index) => (
+                  <Text key={index} style={styles.recommendationText}>
+                    • {rec}
+                  </Text>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
 
         {/* Detected Stops */}
         {detectedStops.length > 0 && (
@@ -1323,53 +1364,55 @@ export default function ConductorTrackingScreen() {
             <Text style={styles.sectionTitle}>Detected Stops ({'>'}5 min)</Text>
             {detectedStops.map((stop, index) => (
               <View key={stop.id} style={styles.stopItem}>
-                      <View style={styles.stopInfo}>
-                        <Text style={styles.stopNumber}>{index + 1}</Text>
-                        <View style={styles.stopDetails}>
-                          <Text style={styles.stopName}>{stop.placeName}</Text>
-                          <Text style={styles.stopCoords}>
+                <View style={styles.stopInfo}>
+                  <Text style={styles.stopNumber}>{index + 1}</Text>
+                  <View style={styles.stopDetails}>
+                    <Text style={styles.stopName}>{stop.placeName}</Text>
+                    <Text style={styles.stopCoords}>
                       {stop.latitude.toFixed(6)}, {stop.longitude.toFixed(6)}
                     </Text>
                     <Text style={styles.stopTime}>
                       {new Date(stop.startTime).toLocaleTimeString()} -{' '}
                       {new Date(stop.endTime).toLocaleTimeString()}
-                          </Text>
-                        </View>
-                      </View>
-                      <View style={styles.stopDuration}>
-                        <Text style={styles.durationText}>
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.stopDuration}>
+                  <Text style={styles.durationText}>
                     {stop.duration.toFixed(1)} min
-                        </Text>
-                      </View>
-                    </View>
-                  ))}
+                  </Text>
+                </View>
+              </View>
+            ))}
           </View>
         )}
 
         {/* Manual Stops */}
-          <View style={styles.stopsManagementContainer}>
-            <Text style={styles.sectionTitle}>Trip Stops</Text>
-            {tripStops.length === 0 ? (
-              <View style={styles.noStopsContainer}>
-                <Text style={styles.noStopsText}>{t('no_stops_added')}</Text>
-                <Text style={styles.noStopsSubtext}>{t('add_stops_to_begin_trip')}</Text>
-              </View>
-            ) : (
-              <View style={styles.stopsList}>
-                {tripStops.map((stop, index) => (
-                  <View key={stop.id} style={styles.stopItem}>
-                    <View style={styles.stopInfo}>
-                      <Text style={styles.stopNumber}>{index + 1}</Text>
-                      <View style={styles.stopDetails}>
-                        <Text style={styles.stopName}>{stop.name}</Text>
-                        <Text style={styles.stopCoords}>
+        <View style={styles.stopsManagementContainer}>
+          <Text style={styles.sectionTitle}>Trip Stops</Text>
+          {tripStops.length === 0 ? (
+            <View style={styles.noStopsContainer}>
+              <Text style={styles.noStopsText}>{t('no_stops_added')}</Text>
+              <Text style={styles.noStopsSubtext}>
+                {t('add_stops_to_begin_trip')}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.stopsList}>
+              {tripStops.map((stop, index) => (
+                <View key={stop.id} style={styles.stopItem}>
+                  <View style={styles.stopInfo}>
+                    <Text style={styles.stopNumber}>{index + 1}</Text>
+                    <View style={styles.stopDetails}>
+                      <Text style={styles.stopName}>{stop.name}</Text>
+                      <Text style={styles.stopCoords}>
                         {stop.latitude.toFixed(6)}, {stop.longitude.toFixed(6)}
-                        </Text>
+                      </Text>
                     </View>
                   </View>
                   <View style={styles.stopActions}>
                     <View style={styles.stopStatus}>
-                        <View
+                      <View
                         style={[
                           styles.statusIndicator,
                           { backgroundColor: getStatusColor(stop.status) },
@@ -1378,20 +1421,20 @@ export default function ConductorTrackingScreen() {
                       <Text style={styles.statusText}>{stop.status}</Text>
                     </View>
                     <View style={styles.actionButtons}>
-                          <TouchableOpacity
+                      <TouchableOpacity
                         style={styles.editButton}
                         onPress={() => {
-                              setEditingStop({
-                                id: stop.id,
-                                name: stop.name,
-                                latitude: stop.latitude.toString(),
-                                longitude: stop.longitude.toString(),
+                          setEditingStop({
+                            id: stop.id,
+                            name: stop.name,
+                            latitude: stop.latitude.toString(),
+                            longitude: stop.longitude.toString(),
                           });
                         }}
                       >
                         <Text style={styles.editButtonText}>{t('edit')}</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
+                      </TouchableOpacity>
+                      <TouchableOpacity
                         style={styles.deleteButton}
                         onPress={() => {
                           Alert.alert(
@@ -1403,8 +1446,8 @@ export default function ConductorTrackingScreen() {
                                 text: t('delete'),
                                 style: 'destructive',
                                 onPress: () => {
-                              setTripStops((prev) =>
-                                prev.filter((s) => s.id !== stop.id)
+                                  setTripStops((prev) =>
+                                    prev.filter((s) => s.id !== stop.id)
                                   );
                                 },
                               },
@@ -1412,21 +1455,23 @@ export default function ConductorTrackingScreen() {
                           );
                         }}
                       >
-                        <Text style={styles.deleteButtonText}>{t('delete')}</Text>
-                          </TouchableOpacity>
-                        </View>
+                        <Text style={styles.deleteButtonText}>
+                          {t('delete')}
+                        </Text>
+                      </TouchableOpacity>
                     </View>
                   </View>
-                ))}
-              </View>
-            )}
+                </View>
+              ))}
+            </View>
+          )}
 
-              <TouchableOpacity
+          <TouchableOpacity
             style={styles.addStopButton}
-                onPress={() => setShowAddStopModal(true)}
-              >
-                <Text style={styles.addStopButtonText}>{t('add_stop')}</Text>
-              </TouchableOpacity>
+            onPress={() => setShowAddStopModal(true)}
+          >
+            <Text style={styles.addStopButtonText}>{t('add_stop')}</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Trip Controls */}
@@ -1435,7 +1480,9 @@ export default function ConductorTrackingScreen() {
           {selectedTrip && (
             <View style={styles.debugInfo}>
               <Text style={styles.debugText}>
-                {t('debug_trip_status').replace('{status}', selectedTrip.trip_status).replace('{started}', tripStarted.toString())}
+                {t('debug_trip_status')
+                  .replace('{status}', selectedTrip.trip_status)
+                  .replace('{started}', tripStarted.toString())}
               </Text>
             </View>
           )}
@@ -1447,7 +1494,9 @@ export default function ConductorTrackingScreen() {
                 style={[styles.button, styles.startButton]}
                 onPress={() => handleStartGPSTracking(selectedTrip)}
               >
-                <Text style={styles.buttonText}>🚀 {t('start_gps_tracking')}</Text>
+                <Text style={styles.buttonText}>
+                  🚀 {t('start_gps_tracking')}
+                </Text>
               </TouchableOpacity>
             )}
 
@@ -1469,8 +1518,8 @@ export default function ConductorTrackingScreen() {
           </Text>
 
           {/* Debug Button */}
-              <TouchableOpacity
-                style={[
+          <TouchableOpacity
+            style={[
               styles.button,
               { backgroundColor: '#6B7280', marginTop: 8 },
             ]}
@@ -1500,13 +1549,13 @@ export default function ConductorTrackingScreen() {
             }}
           >
             <Text style={styles.buttonText}>🔍 {t('debug_info')}</Text>
-              </TouchableOpacity>
+          </TouchableOpacity>
 
           {/* Manual GPS Test Button */}
           {selectedTrip && (
-              <TouchableOpacity
-                style={[
-                  styles.button,
+            <TouchableOpacity
+              style={[
+                styles.button,
                 { backgroundColor: '#059669', marginTop: 8 },
               ]}
               onPress={async () => {
@@ -1543,13 +1592,13 @@ export default function ConductorTrackingScreen() {
               }}
             >
               <Text style={styles.buttonText}>🧪 {t('test_gps_storage')}</Text>
-              </TouchableOpacity>
+            </TouchableOpacity>
           )}
 
           {/* Reset Trip State Button */}
-              <TouchableOpacity
-                style={[
-                  styles.button,
+          <TouchableOpacity
+            style={[
+              styles.button,
               { backgroundColor: '#DC2626', marginTop: 8 },
             ]}
             onPress={() => {
@@ -1570,12 +1619,12 @@ export default function ConductorTrackingScreen() {
             }}
           >
             <Text style={styles.buttonText}>🔄 {t('reset_trip_state')}</Text>
-              </TouchableOpacity>
+          </TouchableOpacity>
 
           {/* Test Trip Creation Button */}
-              <TouchableOpacity
-                style={[
-                  styles.button,
+          <TouchableOpacity
+            style={[
+              styles.button,
               { backgroundColor: '#8B5CF6', marginTop: 8 },
             ]}
             onPress={async () => {
@@ -1597,12 +1646,12 @@ export default function ConductorTrackingScreen() {
             }}
           >
             <Text style={styles.buttonText}>🧪 {t('test_trip_info')}</Text>
-              </TouchableOpacity>
+          </TouchableOpacity>
 
           {/* Test Backend GPS Storage Button */}
-              <TouchableOpacity
-                style={[
-                  styles.button,
+          <TouchableOpacity
+            style={[
+              styles.button,
               { backgroundColor: '#F59E0B', marginTop: 8 },
             ]}
             onPress={async () => {
@@ -1644,7 +1693,7 @@ export default function ConductorTrackingScreen() {
             }}
           >
             <Text style={styles.buttonText}>🧪 {t('test_backend_gps')}</Text>
-              </TouchableOpacity>
+          </TouchableOpacity>
 
           {/* Test Trip Status Update Button */}
           {selectedTrip && (
@@ -1660,7 +1709,7 @@ export default function ConductorTrackingScreen() {
                   console.log('   Current Status:', selectedTrip.trip_status);
 
                   const result = await updateTrip(selectedTrip.trip_id, {
-                    trip_status: 'completed'
+                    trip_status: 'completed',
                   });
                   console.log('🧪 Trip status update result:', result);
 
@@ -1679,7 +1728,9 @@ export default function ConductorTrackingScreen() {
                 }
               }}
             >
-              <Text style={styles.buttonText}>🧪 {t('test_trip_status_update')}</Text>
+              <Text style={styles.buttonText}>
+                🧪 {t('test_trip_status_update')}
+              </Text>
             </TouchableOpacity>
           )}
         </View>

@@ -1,5 +1,13 @@
 import { Tabs } from 'expo-router';
-import { Home, List, MapPin, Bell, User } from 'lucide-react-native';
+import {
+  Home,
+  List,
+  MapPin,
+  Bell,
+  User,
+  Cable,
+  Cpu,
+} from 'lucide-react-native';
 
 export default function ConductorTabLayout() {
   return (
@@ -32,31 +40,34 @@ export default function ConductorTabLayout() {
           },
         }}
       />
+
+      <Tabs.Screen
+        name="obd"
+        options={{
+          title: 'OBD',
+          tabBarIcon: ({ size, color }) => <Cpu size={size} color={color} />,
+        }}
+      />
+
       <Tabs.Screen
         name="trips"
         options={{
           title: 'Trips',
-          tabBarIcon: ({ size, color }) => (
-            <List size={size} color={color} />
-          ),
+          tabBarIcon: ({ size, color }) => <List size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="tracking"
         options={{
           title: 'Tracking',
-          tabBarIcon: ({ size, color }) => (
-            <MapPin size={size} color={color} />
-          ),
+          tabBarIcon: ({ size, color }) => <MapPin size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ size, color }) => (
-            <User size={size} color={color} />
-          ),
+          tabBarIcon: ({ size, color }) => <User size={size} color={color} />,
         }}
       />
     </Tabs>

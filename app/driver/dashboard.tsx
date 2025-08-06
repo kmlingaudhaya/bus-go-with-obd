@@ -23,6 +23,7 @@ import {
   Navigation,
   QrCode,
   Ticket,
+  Cpu,
 } from 'lucide-react-native';
 
 export default function DriverDashboardScreen() {
@@ -67,6 +68,14 @@ export default function DriverDashboardScreen() {
       route: '/driver/trips',
       description:
         'Check your current trip status, view trip history, and track your performance.',
+    },
+    {
+      icon: Cpu,
+      title: 'OBD Monitoring',
+      subtitle: 'Vehicle diagnostics',
+      route: '/driver/obd',
+      description:
+        'Enable OBD monitoring to track vehicle diagnostics and performance in real-time.',
     },
     {
       icon: QrCode,
